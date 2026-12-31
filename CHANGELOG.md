@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.4.0 — linhas para o monitor
+- Nova ferramenta **Linhas para monitor Geração 4 / G5**: qualquer camada de linhas do QGIS vira
+  curva adaptativa no formato do File Manager do monitor (`Gen4/MasterData.xml` + `SpatialFiles`).
+- Padrão: um conjunto único de passadas (validado no Geração 4); opções para uma curva por linha e
+  para alternar o sentido.
+- Numeração no sentido do arquivo, densificação de linhas retas a cada ~7 m, descarte de trechos curtos.
+- Menu e barra do plugin com as duas ferramentas; 8 testes novos.
+
 ## 0.3.0 — preparação para o GitHub
 - Testes automáticos (pytest) com mapas fictícios de cada formato e GitHub Actions.
 - Correção: tarefa ISOXML vazia escrita como `<TSK .../>` não era retirada.

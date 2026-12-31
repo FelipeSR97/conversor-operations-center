@@ -7,12 +7,18 @@ from qgis.PyQt.QtWidgets import QAction
 
 from .provider import ConversorOCProvider
 
+MENU = 'Conversor Operations Center'
+FERRAMENTAS = [
+    ('icon.png', 'Converter mapas para o Operations Center…', 'conversoroc:converter_mapas'),
+    ('icon_linhas.png', 'Linhas para monitor Geração 4 / G5…', 'conversoroc:linhas_gen4'),
+]
+
 
 class ConversorOCPlugin:
     def __init__(self, iface):
         self.iface = iface
         self.provider = None
-        self.action = None
+        self.actions = []
 
     def initProcessing(self):  # noqa: N802
         self.provider = ConversorOCProvider()
@@ -20,20 +26,22 @@ class ConversorOCPlugin:
 
     def initGui(self):  # noqa: N802
         self.initProcessing()
-        icone = QIcon(os.path.join(os.path.dirname(__file__), 'icon.png'))
-        self.action = QAction(icone, 'Converter mapas para o Operations Center…',
-                              self.iface.mainWindow())
-        self.action.triggered.connect(self.abrir)
-        self.iface.addToolBarIcon(self.action)
-        self.iface.addPluginToMenu('Conversor Operations Center', self.action)
+        pasta = os.path.dirname(__file__)
+        for icone, texto, alg in FERRAMENTAS:
+            action = QAction(QIcon(os.path.join(pasta, icone)), texto, self.iface.mainWindow())
+            action.triggered.connect(lambda _=False, a=alg: self.abrir(a))
+            self.iface.addToolBarIcon(action)
+            self.iface.addPluginToMenu(MENU, action)
+            self.actions.append(action)
 
     def unload(self):
         if self.provider:
             QgsApplication.processingRegistry().removeProvider(self.provider)
-        if self.action:
-            self.iface.removePluginMenu('Conversor Operations Center', self.action)
-            self.iface.removeToolBarIcon(self.action)
+        for action in self.actions:
+            self.iface.removePluginMenu(MENU, action)
+            self.iface.removeToolBarIcon(action)
+        self.actions = []
 
-    def abrir(self):
+    def abrir(self, algoritmo):
         import processing
-        processing.execAlgorithmDialog('conversoroc:converter_mapas')
+        processing.execAlgorithmDialog(algoritmo)

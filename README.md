@@ -1,7 +1,9 @@
 # Conversor Operations Center
 
-**Plugin QGIS que leva mapas de trabalho de monitores de outras marcas para o
-John Deere Operations Center.**
+**Plugin QGIS com duas ferramentas para frotas mistas: leva mapas de trabalho de
+monitores de outras marcas para o John Deere Operations Center, e transforma linhas
+(plantio, curvas de nível, AB) em curvas de guia para os monitores John Deere
+Geração 4 e G5.**
 
 ![testes](https://github.com/FelipeSR97/conversor-operations-center/actions/workflows/testes.yml/badge.svg)
 ![QGIS](https://img.shields.io/badge/QGIS-3.22%2B-589632)
@@ -83,13 +85,50 @@ trata e registra no relatório:
 Resultado na validação: **209 arquivos de 10 formatos**, todos aceitos no padrão
 exigido; mais a recuperação de pen drives Topcon com tarefas que estavam perdidas.
 
+## Ferramenta 2 — Linhas para monitor Geração 4 / G5
+
+Linhas de plantio, curvas de nível ou linhas AB feitas em outro sistema não entram nos
+monitores John Deere como guia: o Data Sync do Operations Center não leva curvas
+adaptativas, e não havia como importar um shapefile direto no monitor.
+
+A ferramenta lê **qualquer camada de linhas do QGIS** (shapefile, GeoPackage, uma linha
+desenhada na hora, em qualquer sistema de coordenadas) e grava a pasta que o próprio
+monitor exporta e importa pelo *File Manager*:
+
+```
+Gen4/
+├── MasterData.xml                   cliente, fazenda, talhão e a trilha de guia
+└── SpatialFiles/
+    └── AdaptiveCurve<guid>.gjson    as linhas, em GeoJSON
+```
+
+Basta copiar a pasta `Gen4` para a raiz do pen drive e, no monitor,
+*Menu > Sistema > File Manager > Importar do USB*.
+
+| Opção | Resultado no monitor |
+|---|---|
+| padrão | **um conjunto único** de passadas — cada linha é um segmento da mesma curva adaptativa |
+| uma curva por linha | uma trilha separada para cada linha (`LINHA 01`, `LINHA 02`…) |
+| alternar sentido | as linhas vão e voltam, como se a curva tivesse sido gravada dirigindo |
+
+As linhas são numeradas de um lado ao outro do talhão, no sentido do arquivo; linhas
+retas com só dois vértices recebem pontos a cada ~7 m (o espaçamento que o monitor
+grava); trechos curtos demais para o monitor são descartados.
+
+**Como o formato foi descoberto:** exportei uma curva criada no próprio Geração 4,
+comparei com o shapefile das mesmas linhas e reproduzi a estrutura. O primeiro teste
+(uma curva por linha) criou trilhas soltas; o segundo, com todas as linhas como segmentos
+de uma única curva, apareceu no monitor como o conjunto de passadas esperado — validado
+com 11 linhas AB paralelas e com um talhão de 170 linhas de plantio curvas.
+
 ## Instalação
 
 1. Baixe o `conversor_oc.zip` na página de [Releases](../../releases)
    (ou gere com `python scripts/empacotar.py`).
 2. No QGIS: *Complementos > Gerenciar e instalar complementos > Instalar a partir do ZIP*.
-3. A ferramenta aparece na barra e na Caixa de Ferramentas de Processamento
-   (**Conversor Operations Center**). Funciona também em lote e no Model Builder.
+3. As duas ferramentas aparecem na barra, no menu *Complementos* e na Caixa de
+   Ferramentas de Processamento (**Conversor Operations Center**). Funcionam também em
+   lote e no Model Builder.
 
 Nenhuma dependência extra: leitura/escrita de shapefile com o
 [pyshp](https://github.com/GeospatialPython/pyshp) (MIT) embutido e reprojeção pelo
@@ -100,6 +139,7 @@ próprio QGIS.
 ```bash
 pip install pyproj   # só para mapas em UTM
 python conversor_oc/core/conversor.py PASTA_ENTRADA PASTA_SAIDA --taxa-padrao 30
+python conversor_oc/core/linhas_gen4.py linhas.shp SAIDA --cliente X --fazenda Y --talhao Z
 ```
 
 ## Arquitetura
@@ -107,10 +147,12 @@ python conversor_oc/core/conversor.py PASTA_ENTRADA PASTA_SAIDA --taxa-padrao 30
 ```
 conversor_oc/
 ├── __init__.py, plugin.py, provider.py   integração com o QGIS (menu, barra, Processing)
-├── algoritmo.py                          parâmetros da ferramenta e reprojeção via QGIS
+├── algoritmo.py                          ferramenta 1: mapas → Operations Center
+├── algoritmo_linhas.py                   ferramenta 2: linhas → Geração 4 / G5
 └── core/                                 motor — Python puro, sem QGIS, testável
     ├── conversor.py                      detecção de formato, conversão, relatório
     ├── isoxml.py                         TASKDATA: conferência de logs, recuperação, empacotamento
+    ├── linhas_gen4.py                    curvas adaptativas no formato do File Manager do monitor
     └── ext/shapefile.py                  pyshp (MIT)
 tests/                                    pytest com mapas fictícios gerados na hora
 ```
@@ -128,7 +170,7 @@ pytest -q
 
 Os testes geram mapas **fictícios** de cada formato (Hexagon com seções fechadas e data
 de 1970, Verion com anéis abertos, Trimble em UTM 3D, TASKDATA sem índice e com log
-quebrado…) e conferem o padrão de saída. Nenhum dado real de cliente faz parte do
+quebrado; linhas AB paralelas, multipartes em UTM…) e conferem o padrão de saída. Nenhum dado real de cliente faz parte do
 repositório.
 
 ## Limitações
@@ -138,6 +180,10 @@ repositório.
   esses casos — o trabalho sobe, mas esses valores não são medidos.
 - As regras refletem o comportamento do Operations Center observado em out/2026 e podem
   mudar.
+- O formato das curvas foi validado no Geração 4 (dez/2026). O G5 importa dados do
+  Geração 4, mas ainda não foi testado com estas curvas. Linhas AB "puras" (tipo AB
+  Line do monitor) ainda não são geradas: linhas retas viram curva adaptativa, que o
+  monitor aceita normalmente.
 
 ## Aviso
 

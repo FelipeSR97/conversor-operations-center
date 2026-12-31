@@ -92,10 +92,29 @@ arquivo gerado, com formato, nº de polígonos, início e fim e os avisos:
 - **cobre N dias**: provável junção de trabalhos diferentes pela rotina;
 - **data ambígua**: todos os dias ≤ 12; confira a data no Operations Center.
 
+## Linhas para monitor Geração 4 / G5
+
+Ferramenta **Linhas para monitor Geração 4 / G5** (mesmo menu e mesma Caixa de Ferramentas).
+
+| Parâmetro | O que faz |
+|---|---|
+| Camada de linhas | Qualquer camada de linhas aberta no QGIS, em qualquer sistema de coordenadas. Linhas com várias partes viram uma linha por parte. |
+| Cliente, Fazenda, Talhão | Nomes que aparecem no monitor. |
+| Nome do conjunto | Nome da trilha no monitor; vazio = nome do talhão. |
+| Uma curva por linha | Desligado (padrão): um conjunto único de passadas. Ligado: uma trilha por linha (`LINHA 01`…). |
+| Alternar o sentido | As linhas vão e voltam. Não muda o desenho no monitor. |
+| Descartar linhas menores que | Trechos curtos (padrão 20 m) não viram passada. |
+| Pasta de saída | Recebe `<talhão>/Gen4/` (para copiar ao pen drive) e `<talhão>_Gen4.zip`. |
+
+**No monitor:** copie a pasta `Gen4` para a **raiz** do pen drive e use
+*Menu > Sistema > File Manager > Importar do USB*. Para levar vários talhões, gere e importe
+um por vez (cada `Gen4` substitui a anterior no pen drive).
+
 ## Linha de comando (sem QGIS)
 
 ```
 python core/conversor.py PASTA_ENTRADA PASTA_SAIDA [--taxa-padrao 30]
+python core/linhas_gen4.py linhas.shp SAIDA --cliente X --fazenda Y --talhao Z [--separadas] [--serpentina]
 ```
 
 Fora do QGIS, a reprojeção de mapas em UTM precisa do `pyproj` instalado.

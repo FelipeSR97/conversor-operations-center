@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install pytest pyproj pyflakes
-      - run: python -m pyflakes conversor_oc/*.py conversor_oc/core/conversor.py conversor_oc/core/isoxml.py tests
+      - run: python -m pyflakes conversor_oc/*.py conversor_oc/core/conversor.py conversor_oc/core/isoxml.py conversor_oc/core/linhas_gen4.py tests
       - run: pytest -q
       - run: python scripts/empacotar.py
       - uses: actions/upload-artifact@v4
